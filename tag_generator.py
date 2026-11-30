@@ -1179,23 +1179,56 @@ def _mesh_to_3mf_object_xml(obj_id: int, mesh: trimesh.Trimesh) -> str:
     )
 
 
+DEFAULT_PRINTER_ID = "p1s"
+
+PRINTER_PRESETS: dict[str, dict[str, object]] = {
+    "p1s": {
+        "printer_model": "Bambu Lab P1S",
+        "printer_settings_id": "Bambu Lab P1S 0.4 nozzle",
+        "print_settings_id": "0.20mm Standard @BBL X1C",
+        "filament_settings_id": "Bambu PLA Basic @BBL P1S",
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"],
+        "printable_height": "250",
+        "bed_exclude_area": ["0x0", "18x0", "18x28", "0x28"],
+        "bed_center_xy": (128, 128),
+    },
+    "a1_mini": {
+        "printer_model": "Bambu Lab A1 mini",
+        "printer_settings_id": "Bambu Lab A1 mini 0.4 nozzle",
+        "print_settings_id": "0.20mm Standard @BBL A1M",
+        "filament_settings_id": "Bambu PLA Basic @BBL A1M",
+        "printable_area": ["0x0", "180x0", "180x180", "0x180"],
+        "printable_height": "180",
+        "bed_exclude_area": [],
+        "bed_center_xy": (90, 70),
+    },
+}
+
+
 def export_3mf(
     meshes: TagMeshes,
     out_path: Path,
     base_color: str = DEFAULT_BASE_COLOR,
     text_color: str = DEFAULT_TEXT_COLOR,
     title: str | None = None,
+    printer_id: str = DEFAULT_PRINTER_ID,
 ) -> Path:
     """Esporta un file .3mf multi-colore compatibile con Bambu Studio e OrcaSlicer."""
+    if printer_id not in PRINTER_PRESETS:
+        raise ValueError(f"Stampante sconosciuta: {printer_id!r}")
+    printer = PRINTER_PRESETS[printer_id]
+    cx, cy = printer["bed_center_xy"]  # type: ignore[misc]
+    filament_id = str(printer["filament_settings_id"])
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     title_str = title or sanitize_filename(meshes.layout.text)
     has_text = len(meshes.text_mesh.vertices) > 0
     relief = meshes.layout.relief_mode
     thickness = meshes.layout.thickness_mm
     build_transform = (
-        f"-1 0 0 0 1 0 0 0 -1 90 70 {thickness:.6g}"
+        f"-1 0 0 0 1 0 0 0 -1 {cx} {cy} {thickness:.6g}"
         if relief == "flush"
-        else "1 0 0 0 1 0 0 0 1 90 70 0"
+        else f"1 0 0 0 1 0 0 0 1 {cx} {cy} 0"
     )
 
     u_obj = str(uuid.uuid4())
@@ -1308,20 +1341,20 @@ def export_3mf(
     )
 
     project_settings = json.dumps({
-        "printable_area": ["0x0", "180x0", "180x180", "0x180"],
-        "printable_height": "180",
-        "bed_exclude_area": [],
+        "printable_area": printer["printable_area"],
+        "printable_height": printer["printable_height"],
+        "bed_exclude_area": printer["bed_exclude_area"],
         "ironing_type": "top",
-        "print_settings_id": "0.20mm Standard @BBL A1M",
-        "printer_settings_id": "Bambu Lab A1 mini 0.4 nozzle",
+        "print_settings_id": printer["print_settings_id"],
+        "printer_settings_id": printer["printer_settings_id"],
         "different_settings_to_system": ["ironing_type;wall_generator", "", "", ""],
         "wall_generator": "arachne",
         "curr_bed_type": "Textured PEI Plate",
         "filament_colour": [base_color.upper(), text_color.upper()],
-        "filament_settings_id": ["Bambu PLA Basic @BBL A1M", "Bambu PLA Basic @BBL A1M"],
+        "filament_settings_id": [filament_id, filament_id],
         "filament_diameter": ["1.75", "1.75"],
         "filament_is_support": ["0", "0"],
-        "printer_model": "Bambu Lab A1 mini",
+        "printer_model": printer["printer_model"],
         "printer_variant": "0.4",
         "nozzle_diameter": ["0.4"],
         "layer_height": "0.2",
