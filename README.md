@@ -58,7 +58,7 @@ uv sync
 
 ### Se hai clonato il repository con Git
 
-Apri PowerShell nella cartella del progetto ed esegui:
+Fai doppio clic su **`sync.bat`** per sincronizzare in modo bidirezionale (salva eventuali modifiche locali, scarica gli aggiornamenti da GitHub, aggiorna `.venv` con `uv sync` se cambiano le dipendenze e invia i commit locali), oppure apri PowerShell nella cartella del progetto ed esegui:
 
 ```powershell
 git pull origin main
@@ -97,6 +97,7 @@ Poi avvia normalmente l'app con doppio clic su **`avvia.bat`** (o `.venv\Scripts
 - `app.py` — Interfaccia grafica desktop Tkinter e flusso di esportazione singola/batch
 - `tag_generator.py` — Motore geometrico 2D/3D, estrazione glifi TTF/OTF ed esportatori `.3MF` e `.STL`
 - `avvia.bat` — Script di avvio automatico con `uv`
+- `sync.bat` — Script di sincronizzazione bidirezionale con GitHub (`pull --rebase` + `push` + `uv sync`)
 - `pyproject.toml` / `uv.lock` — Dipendenze e lockfile riproducibile
 - `modelli/` — Modelli 3D di riferimento in formato STEP (`Targhetta Pill.step`, `Targhetta rectangular.step`, `Targhetta round.step`)
 - `screenshot.png` — Anteprima dell'interfaccia dell'applicazione
